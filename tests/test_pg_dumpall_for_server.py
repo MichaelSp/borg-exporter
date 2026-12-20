@@ -20,7 +20,7 @@ class PgDumpallForServerTest(unittest.TestCase):
         self.script.write_text(source.read_text().replace("/usr/libexec/", f"{libexec}/"))
         self.env = dict(os.environ, CALLS=str(root / "calls.json"))
         self.calls = root / "calls.json"
-        for major in (16, 17, 18):
+        for major in (16, 17, 18, 19):
             directory = libexec / f"postgresql{major}"
             directory.mkdir(parents=True)
             for command in ("psql", "pg_dumpall"):
@@ -59,8 +59,8 @@ class PgDumpallForServerTest(unittest.TestCase):
                                    "--dbname=postgres", "--host=matrix-db", "--port=5433",
                                    "--username=backup user", "--command=SHOW server_version_num"])
 
-    def test_existing_majors_keep_matching_clients(self):
-        for major in (16, 17, 18):
+    def test_supported_majors_use_matching_clients(self):
+        for major in (16, 17, 18, 19):
             with self.subTest(major=major):
                 result = self.run_selector(f"{major}0001", "--host=db", "--username=postgres")
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -68,7 +68,7 @@ class PgDumpallForServerTest(unittest.TestCase):
                 self.assertTrue(dump[0].endswith(f"/postgresql{major}/pg_dumpall"))
 
     def test_unsupported_versions_do_not_start_a_dump(self):
-        for version in ("140001", "190001", "invalid"):
+        for version in ("140001", "200001", "invalid"):
             with self.subTest(version=version):
                 result = self.run_selector(version)
                 self.assertEqual(result.returncode, 1)
